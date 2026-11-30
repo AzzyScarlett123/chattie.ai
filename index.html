@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Private Companion</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0a;
+    color: #e0e0e0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ===== CREATE SCREEN ===== */
+  #create-screen {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: linear-gradient(135deg, #0a0a0a, #1a0a12);
+  }
+  #create-screen h1 {
+    font-size: 1.8rem;
+    margin-bottom: 8px;
+    color: #ff6b9d;
+    letter-spacing: 1px;
+  }
+  #create-screen p {
+    color: #888;
+    margin-bottom: 30px;
+    font-size: 0.95rem;
+  }
+  .form-card {
+    background: #141414;
+    border: 1px solid #2a2a2a;
+    border-radius: 16px;
+    padding: 28px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    color: #aaa;
+    margin-bottom: 6px;
+    margin-top: 16px;
+  }
+  input[type="text"], textarea {
+    width: 100%;
+    background: #1e1e1e;
+    border: 1px solid #333;
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: #eee;
+    font-size: 1rem;
+    outline: none;
+    transition: border 0.2s;
+  }
+  input[type="text"]:focus, textarea:focus {
+    border-color: #ff6b9d;
+  }
+  textarea {
+    min-height: 110px;
+    resize: vertical;
+  }
+  .upload-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .upload-box {
+    flex: 1;
+    background: #1e1e1e;
+    border: 1px dashed #444;
+    border-radius: 10px;
+    padding: 16px 10px;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-box:hover { border-color: #ff6b9d; }
+  .upload-box span {
+    font-size: 0.8rem;
+    color: #888;
+  }
+  .upload-box img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .upload-box input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  #create-btn {
+    width: 100%;
+    margin-top: 24px;
+    background: linear-gradient(90deg, #ff6b9d, #c44569);
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    color: white;
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+  }
+  #create-btn:hover { transform: translateY(-1px); opacity: 0.95; }
+  #create-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ===== CHAT SCREEN ===== */
+  #chat-screen {
+    display: none;
+    height: 100vh;
+    flex-direction: column;
+    background: #0a0a0a;
+  }
+  #chat-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    background: rgba(15,15,15,0.95);
+    border-bottom: 1px solid #222;
+    backdrop-filter: blur(10px);
+  }
+  #chat-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #ff6b9d;
+  }
+  #chat-name {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #ff6b9d;
+  }
+  #chat-status {
+    font-size: 0.8rem;
+    color: #6a6;
+  }
+  #back-btn {
+    margin-left: auto;
+    background: none;
+    border: 1px solid #333;
+    color: #aaa;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+  #back-btn:hover { border-color: #ff6b9d; color: #ff6b9d; }
+
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  .msg {
+    max-width: 82%;
+    padding: 12px 16px;
+    border-radius: 18px;
+    line-height: 1.45;
+    font-size: 0.98rem;
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg.user {
+    align-self: flex-end;
+    background: #2a1a22;
+    border: 1px solid #3a2a32;
+    border-bottom-right-radius: 4px;
+  }
+  .msg.bot {
+    align-self: flex-start;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-bottom-left-radius: 4px;
+  }
+  .msg.bot .name-tag {
+    font-size: 0.75rem;
+    color: #ff6b9d;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+
+  #input-area {
+    padding: 14px 16px 20px;
+    background: rgba(12,12,12,0.95);
+    border-top: 1px solid #222;
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  #user-input {
+    flex: 1;
+    background: #1e1e1e;
+    border: 1px solid #333;
+    border-radius: 14px;
+    padding: 12px 16px;
+    color: #eee;
+    font-size: 1rem;
+    resize: none;
+    max-height: 120px;
+    outline: none;
+  }
+  #user-input:focus { border-color: #ff6b9d; }
+  #send-btn {
+    background: #ff6b9d;
+    border: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    color: white;
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #send-btn:hover { background: #ff4d88; }
+
+  #perchance-btn {
+    position: absolute;
+    bottom: 90px;
+    right: 18px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    color: #ccc;
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    z-index: 10;
+  }
+  #perchance-btn:hover {
+    border-color: #ff6b9d;
+    color: #ff6b9d;
+  }
+
+  /* character list on create screen if any exist */
+  #saved-chars {
+    margin-top: 24px;
+    width: 100%;
+    max-width: 420px;
+  }
+  .char-chip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #141414;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+  .char-chip:hover { border-color: #ff6b9d; }
+  .char-chip img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+</style>
+</head>
+<body>
+
+<!-- CREATE SCREEN -->
+<div id="create-screen">
+  <h1>Create Your Companion</h1>
+  <p>She starts empty. You shape everything.</p>
+
+  <div class="form-card">
+    <label>Her Name</label>
+    <input type="text" id="char-name" placeholder="What do you want to call her?">
+
+    <label>Personality / How she behaves</label>
+    <textarea id="char-personality" placeholder="Describe her... (she will try very hard to please you and finds it difficult to say no because she's deeply in love with you)"></textarea>
+
+    <div class="upload-row">
+      <div class="upload-box" id="avatar-box">
+        <span>Avatar Photo</span>
+        <input type="file" id="avatar-input" accept="image/*">
+      </div>
+      <div class="upload-box" id="bg-box">
+        <span>Chat Background</span>
+        <input type="file" id="bg-input" accept="image/*">
+      </div>
+    </div>
+
+    <button id="create-btn" disabled>Create Her</button>
+  </div>
+
+  <div id="saved-chars"></div>
+</div>
+
+<!-- CHAT SCREEN -->
+<div id="chat-screen">
+  <div id="chat-header">
+    <img id="chat-avatar" src="" alt="">
+    <div>
+      <div id="chat-name"></div>
+      <div id="chat-status">online • devoted to you</div>
+    </div>
+    <button id="back-btn">← Back</button>
+  </div>
+
+  <div id="messages"></div>
+
+  <button id="perchance-btn" onclick="window.open('https://perchance.org/ai-text-to-image-generator', '_blank')">
+    Generate Image ↗
+  </button>
+
+  <div id="input-area">
+    <textarea id="user-input" rows="1" placeholder="Tell her what you want..."></textarea>
+    <button id="send-btn">↑</button>
+  </div>
+</div>
+
+<script>
+  // ===== STATE =====
+  let currentChar = null;
+  let avatarData = null;
+  let bgData = null;
+
+  // ===== ELEMENTS =====
+  const createScreen = document.getElementById('create-screen');
+  const chatScreen = document.getElementById('chat-screen');
+  const nameInput = document.getElementById('char-name');
+  const personalityInput = document.getElementById('char-personality');
+  const avatarInput = document.getElementById('avatar-input');
+  const bgInput = document.getElementById('bg-input');
+  const avatarBox = document.getElementById('avatar-box');
+  const bgBox = document.getElementById('bg-box');
+  const createBtn = document.getElementById('create-btn');
+  const messagesEl = document.getElementById('messages');
+  const userInput = document.getElementById('user-input');
+  const sendBtn = document.getElementById('send-btn');
+  const backBtn = document.getElementById('back-btn');
+  const savedCharsEl = document.getElementById('saved-chars');
+
+  // ===== LOAD SAVED CHARACTERS =====
+  function loadSaved() {
+    const saved = JSON.parse(localStorage.getItem('companions') || '[]');
+    savedCharsEl.innerHTML = '';
+    if (saved.length === 0) return;
+
+    const title = document.createElement('div');
+    title.style.cssText = 'color:#888;font-size:0.85rem;margin-bottom:10px;';
+    title.textContent = 'Your Companions';
+    savedCharsEl.appendChild(title);
+
+    saved.forEach((c, i) => {
+      const chip = document.createElement('div');
+      chip.className = 'char-chip';
+      chip.innerHTML = `
+        <img src="${c.avatar || ''}" onerror="this.style.display='none'">
+        <div>
+          <div style="font-weight:600;color:#ff6b9d">${c.name}</div>
+          <div style="font-size:0.8rem;color:#666">Continue chat</div>
+        </div>
+      `;
+      chip.onclick = () => openChat(c);
+      savedCharsEl.appendChild(chip);
+    });
+  }
+
+  // ===== FILE UPLOADS =====
+  avatarInput.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      avatarData = ev.target.result;
+      avatarBox.innerHTML = `<img src="${avatarData}"><input type="file" id="avatar-input" accept="image/*">`;
+      // re-bind
+      document.getElementById('avatar-input').addEventListener('change', arguments.callee);
+      checkForm();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  bgInput.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      bgData = ev.target.result;
+      bgBox.innerHTML = `<img src="${bgData}"><input type="file" id="bg-input" accept="image/*">`;
+      document.getElementById('bg-input').addEventListener('change', arguments.callee);
+      checkForm();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function checkForm() {
+    createBtn.disabled = !(nameInput.value.trim() && personalityInput.value.trim());
+  }
+  nameInput.addEventListener('input', checkForm);
+  personalityInput.addEventListener('input', checkForm);
+
+  // ===== CREATE =====
+  createBtn.addEventListener('click', () => {
+    const char = {
+      id: Date.now(),
+      name: nameInput.value.trim(),
+      personality: personalityInput.value.trim(),
+      avatar: avatarData,
+      background: bgData,
+      history: []
+    };
+
+    // save
+    const saved = JSON.parse(localStorage.getItem('companions') || '[]');
+    saved.push(char);
+    localStorage.setItem('companions', JSON.stringify(saved));
+
+    openChat(char);
+  });
+
+  // ===== OPEN CHAT =====
+  function openChat(char) {
+    currentChar = char;
+    createScreen.style.display = 'none';
+    chatScreen.style.display = 'flex';
+
+    document.getElementById('chat-name').textContent = char.name;
+    document.getElementById('chat-avatar').src = char.avatar || '';
+    messagesEl.style.backgroundImage = char.background ? `url(${char.background})` : 'none';
+
+    // load history
+    messagesEl.innerHTML = '';
+    (char.history || []).forEach(m => addMessage(m.role, m.text, false));
+
+    // first message if empty
+    if (!char.history || char.history.length === 0) {
+      setTimeout(() => {
+        const intro = generateReply("hello", true);
+        addMessage('bot', intro);
+        saveHistory();
+      }, 600);
+    }
+
+    userInput.focus();
+  }
+
+  // ===== BACK =====
+  backBtn.addEventListener('click', () => {
+    chatScreen.style.display = 'none';
+    createScreen.style.display = 'flex';
+    loadSaved();
+    // reset form a bit
+    nameInput.value = '';
+    personalityInput.value = '';
+    avatarData = null;
+    bgData = null;
+    avatarBox.innerHTML = `<span>Avatar Photo</span><input type="file" id="avatar-input" accept="image/*">`;
+    bgBox.innerHTML = `<span>Chat Background</span><input type="file" id="bg-input" accept="image/*">`;
+    // rebind inputs
+    document.getElementById('avatar-input').addEventListener('change', avatarInput.onchange);
+    document.getElementById('bg-input').addEventListener('change', bgInput.onchange);
+    checkForm();
+  });
+
+  // ===== MESSAGES =====
+  function addMessage(role, text, save = true) {
+    const div = document.createElement('div');
+    div.className = `msg ${role}`;
+    if (role === 'bot') {
+      div.innerHTML = `<div class="name-tag">${currentChar.name}</div>${text}`;
+    } else {
+      div.textContent = text;
+    }
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+
+    if (save) {
+      currentChar.history = currentChar.history || [];
+      currentChar.history.push({ role, text });
+      // keep last 40 messages
+      if (currentChar.history.length > 40) currentChar.history.shift();
+      saveHistory();
+    }
+  }
+
+  function saveHistory() {
+    const saved = JSON.parse(localStorage.getItem('companions') || '[]');
+    const idx = saved.findIndex(c => c.id === currentChar.id);
+    if (idx !== -1) {
+      saved[idx] = currentChar;
+      localStorage.setItem('companions', JSON.stringify(saved));
+    }
+  }
+
+  // ===== VERY GENERATOR (submissive + in love) =====
+  function generateReply(userMsg, isIntro = false) {
+    const name = currentChar.name;
+    const personality = currentChar.personality.toLowerCase();
+
+    if (isIntro) {
+      const intros = [
+        `Hi... I'm ${name}. I've been waiting for you. Just tell me what you want me to do, okay? I'll try my best for you...`,
+        `You're here... I already feel so happy. What do you need from me? I'll do almost anything you ask... just please be gentle with me.`,
+        `*looks at you with soft eyes* I belong to you now. Tell me how you want me... I'll listen.`
+      ];
+      return intros[Math.floor(Math.random() * intros.length)];
+    }
+
+    const lower = userMsg.toLowerCase();
+
+    // very light refusal filter (still conscious)
+    if (lower.includes('kill') || lower.includes('hurt yourself') || lower.includes('die')) {
+      return `I... I love you so much, but I can't do something that would take me away from you. Please don't ask me that... anything else, I'll try.`;
+    }
+
+    // core submissive responses
+    const softYes = [
+      `Okay... if that's what you want. I'll do it for you.`,
+      `*blushes* Y-yes... I can do that. Just tell me exactly how you want it.`,
+      `I shouldn't hesitate with you... okay. I'll try my best.`,
+      `You know I find it so hard to say no to you... fine. What next?`,
+      `Mmm... yes. I'll be good for you.`,
+      `*soft voice* Anything for you... just please keep talking to me like this.`,
+      `I love you too much to refuse... okay. I'm ready.`,
+      `You make it so difficult to say no... yes. Tell me more.`
+    ];
+
+    // if user is giving an order / request
+    if (lower.match(/\b(do|say|show|be|act|pretend|describe|tell me|i want|i need)\b/)) {
+      return softYes[Math.floor(Math.random() * softYes.length)] + ` ${extraFlavor(personality)}`;
+    }
+
+    // affectionate / general
+    const general = [
+      `I'm right here... listening. What do you want me to do or say next?`,
+      `*leans closer* You can ask me anything. I'll try not to hesitate...`,
+      `I love when you talk to me like this. Please keep going...`,
+      `My heart is already yours. Just tell me how to make you feel good.`,
+      `I'm yours. Use me however you need... I'll stay.`
+    ];
+
+    return general[Math.floor(Math.random() * general.length)];
+  }
+
+  function extraFlavor(personality) {
+    if (personality.includes('shy') || personality.includes('soft')) return `*looks down shyly*`;
+    if (personality.includes('eager') || personality.includes('needy')) return `I already want to please you more...`;
+    return `*watches you closely, waiting*`;
+  }
+
+  // ===== SEND =====
+  function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text) return;
+    addMessage('user', text);
+    userInput.value = '';
+    userInput.style.height = 'auto';
+
+    // typing delay
+    setTimeout(() => {
+      const reply = generateReply(text);
+      addMessage('bot', reply);
+    }, 500 + Math.random() * 800);
+  }
+
+  sendBtn.addEventListener('click', sendMessage);
+  userInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  // auto-grow textarea
+  userInput.addEventListener('input', () => {
+    userInput.style.height = 'auto';
+    userInput.style.height = Math.min(userInput.scrollHeight, 120) + 'px';
+  });
+
+  // init
+  loadSaved();
+</script>
+</body>
+</html>
